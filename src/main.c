@@ -1,0 +1,81 @@
+#include "stm32f4xx_hal.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+/* FreeRTOS 系统节拍处理函数 */
+extern void xPortSysTickHandler(void);
+
+/* LED 初始化 */
+void LED_Init(void)
+{
+    __HAL_RCC_GPIOF_CLK_ENABLE();
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    GPIO_InitStruct.Pin = GPIO_PIN_6 | GPIO_PIN_7;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+
+    HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
+
+    //HAL_GPIO_WritePin(GPIOF, GPIO_PIN_6, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(GPIOF,GPIO_PIN_6|GPIO_PIN_7,GPIO_PIN_SET);
+}
+
+/* 创建 LED 任务函数 */
+void LED_Task1(void *pvParameters)
+{
+    while (1)
+    {
+        HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_6);
+
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+}
+
+void LED_Task2(void* pvParameters)
+{
+    while(1)
+    {
+        HAL_GPIO_TogglePin(GPIOF,GPIO_PIN_7);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+/* 系统节拍中断 */
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+    {
+        xPortSysTickHandler();
+    }
+}
+
+/* 主函数 */
+int main(void)
+{
+    HAL_Init();
+
+    LED_Init();
+
+    xTaskCreate(
+        LED_Task1,
+        "Task1",
+        128,
+        NULL,
+        1,
+        NULL
+    );
+
+    xTaskCreate(LED_Task2,"Task2",128,NULL,1,NULL);
+
+    //启动任务调度器
+    vTaskStartScheduler();
+
+    while (1)
+    {
+    }
+}
