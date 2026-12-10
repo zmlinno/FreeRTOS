@@ -2,6 +2,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+TaskHandle_t Task2_Handle = NULL;
+
 /* FreeRTOS 系统节拍处理函数 */
 extern void xPortSysTickHandler(void);
 
@@ -28,9 +30,15 @@ void LED_Task1(void *pvParameters)
 {
     while (1)
     {
-        HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_6);
+       // HAL_GPIO_TogglePin(GPIOF, GPIO_PIN_6);
 
-        vTaskDelay(pdMS_TO_TICKS(500));
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        vTaskSuspend(Task2_Handle);
+        HAL_GPIO_WritePin(GPIOF,GPIO_PIN_6,GPIO_PIN_RESET);
+
+        vTaskDelay(pdMS_TO_TICKS(5000));
+        vTaskResume(Task2_Handle);
+        HAL_GPIO_WritePin(GPIOF,GPIO_PIN_6,GPIO_PIN_SET);
     }
 }
 
@@ -39,7 +47,7 @@ void LED_Task2(void* pvParameters)
     while(1)
     {
         HAL_GPIO_TogglePin(GPIOF,GPIO_PIN_7);
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
 
@@ -61,16 +69,9 @@ int main(void)
 
     LED_Init();
 
-    xTaskCreate(
-        LED_Task1,
-        "Task1",
-        128,
-        NULL,
-        1,
-        NULL
-    );
+    xTaskCreate(LED_Task1,"Task1",128,NULL,3,NULL);
 
-    xTaskCreate(LED_Task2,"Task2",128,NULL,1,NULL);
+    xTaskCreate(LED_Task2,"Task2",128,NULL,1,&Task2_Handle);
 
     //启动任务调度器
     vTaskStartScheduler();
